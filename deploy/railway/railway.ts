@@ -149,8 +149,8 @@ export default defineRailway(() => {
       // Keep equal to frontend/src/features/legal/content/terms.tsx VERSION.
       TERMS_VERSION: "2026-11-01",
       DATABASE_URL: "postgresql+psycopg://spanlight_app:${{api.APP_DB_PASSWORD}}@" + pgEndpoint,
-      // Hard monthly cap on live demo traffic to Claude Haiku.
-      DEMO_MONTHLY_BUDGET_USD: "1.00",
+      // Hard monthly cap on live demo traffic (leaves $1.50 headroom under $5/mo for evals & explain).
+      DEMO_MONTHLY_BUDGET_USD: "3.50",
       ANTHROPIC_API_KEY: preserve(),
       // Identical to the api's; see there.
       CREDENTIALS_KEYS: preserve(),

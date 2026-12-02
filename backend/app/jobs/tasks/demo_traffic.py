@@ -20,7 +20,6 @@ Spend is capped by DEMO_MONTHLY_BUDGET_USD using the costs recorded on the
 demo project's spans this calendar month, the gateway's spans included.
 """
 
-import random
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -44,10 +43,10 @@ from app.ingest.pipeline import IngestTarget, ingest_spans
 from app.jobs.context import TaskContext
 from app.jobs.outcome import JobOutcome
 from app.jobs.tasks.demo_flow import (
-    QUESTIONS,
     DemoBudgetBlockedError,
     DemoSpendUnrecordedError,
     FlowRecorder,
+    pick_demo_turn,
     run_support_flow,
 )
 from app.services.demo_gateway import DemoGateway, ensure_demo_gateway
@@ -86,7 +85,7 @@ async def run_demo_traffic(context: TaskContext, _: dict[str, Any]) -> JobOutcom
     if isinstance(demo, JobOutcome):
         return demo
     await context.heartbeat()  # make sure we still own the job before paying for calls
-    question = random.choice(QUESTIONS)  # noqa: S311 - not security-sensitive
+    turn = pick_demo_turn(context.clock())
     async with make_http_client(context.settings) as http:
         services = DemoServices(
             http=http,
@@ -95,7 +94,7 @@ async def run_demo_traffic(context: TaskContext, _: dict[str, Any]) -> JobOutcom
             budget_guard=get_budget_guard(context.settings),
         )
         flow = await run_support_flow(
-            context_for_key(demo.key_context, services, clock=context.clock), question
+            context_for_key(demo.key_context, services, clock=context.clock), turn
         )
     await _record_flow(context, demo, flow)
     return _flow_outcome(flow)

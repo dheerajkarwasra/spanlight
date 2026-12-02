@@ -115,6 +115,34 @@ Seeding keeps what exists. To rebuild after a change to the recorded traffic or 
 3. In the dashboard delete the dataset `support-questions`, the evaluator `relevance` and then the prompt `support/answer` (a dataset or prompt in use is refused until the experiment and the evaluator are gone). The prompt `judges/relevance` can stay; the next seed reuses it.
 4. Run the command, then once the v1 run has ended run it again for the v2 run.
 
+## Seed the rest of the demo workspace
+
+To populate the non-evaluation screens (promoted metadata keys for Spend, Alerts, notify-only Budgets, Review queue & policy, zero-cost heuristic evaluator, Gateway Lab fault profiles & faulted calls, CSV Reconciliation, and two live Playground runs), run:
+
+```bash
+spl exec api spanlight demo seed-workspace
+```
+
+Or on Railway, queue the one-off worker job directly in Postgres:
+
+```sql
+INSERT INTO jobs (kind, max_attempts) VALUES ('seed_demo_workspace', 1);
+```
+
+Safe to repeat: existing objects are kept as they are.
+
+To purge failed `demo` environment traces from an expired API key outage (without touching Gateway Lab faulted calls) and rebuild hourly and daily cost rollups:
+
+```bash
+spl exec api spanlight demo purge-errors
+```
+
+Or on Railway:
+
+```sql
+INSERT INTO jobs (kind, max_attempts) VALUES ('purge_demo_errors', 1);
+```
+
 ## Related
 
 - [detectors.md](detectors.md): the explanation budget that shares the demo's Anthropic spend.

@@ -27,6 +27,12 @@ from app.jobs.tasks.cleanup import run_cleanup_sessions
 from app.jobs.tasks.demo_traffic import run_demo_traffic
 from app.jobs.tasks.retention import run_retention
 from app.jobs.tasks.seed_demo_evals import SEED_DEMO_EVALS_JOB, run_seed_demo_evals
+from app.jobs.tasks.seed_demo_workspace import (
+    PURGE_DEMO_ERRORS_JOB,
+    SEED_DEMO_WORKSPACE_JOB,
+    run_purge_demo_errors,
+    run_seed_demo_workspace,
+)
 from app.notifications.jobs import run_deliver_notifications
 from app.provider_status.jobs import run_poll_provider_status
 from app.reconciliation.backfill import BACKFILL_JOB as ROLLUP_COST_BACKFILL_JOB
@@ -63,6 +69,8 @@ TASKS: dict[str, TaskHandler] = {
     EXPERIMENT_RUN_JOB: run_run_experiment,
     PURGE_JOB: run_purge_project_objects,
     SEED_DEMO_EVALS_JOB: run_seed_demo_evals,
+    SEED_DEMO_WORKSPACE_JOB: run_seed_demo_workspace,
+    PURGE_DEMO_ERRORS_JOB: run_purge_demo_errors,
     "refresh_user_stats_deep": run_refresh_user_stats_deep,
     "rollup_cost_daily": run_rollup_cost_daily,
     "rollup_cost_daily_deep": run_rollup_cost_daily_deep,

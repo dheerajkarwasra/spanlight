@@ -40,6 +40,8 @@ Every command takes `--help`. Two kinds of failure exit with a non-zero status:
 | [`recompute-usage-rollups`](#recompute-usage-rollups) | Flags usage rollups and retotals the traces of a recent period. |
 | [`alerts evaluate`](#alerts-evaluate) | Runs one alert evaluation pass now. |
 | [`demo seed-evals`](#demo-seed-evals) | Seeds the demo workspace with an experiment. |
+| [`demo seed-workspace`](#demo-seed-workspace) | Seeds the demo workspace's alerts, budgets, review queue, Lab, reconciliation and Playground runs. |
+| [`demo purge-errors`](#demo-purge-errors) | Removes failed demo traces and rebuilds affected rollups. |
 | [`backup now`](#backup-now) | Takes a database backup now. |
 | [`backup list`](#backup-list) | Lists stored backups. |
 | [`backup prune`](#backup-prune) | Previews retention; `--apply` deletes selected backups. |
@@ -328,6 +330,22 @@ It creates the prompt `support/answer` (version 1 is the demo bot's answer promp
 It needs 50 recorded demo answers with stored payloads and an Anthropic credential on the demo organization. Set `ANTHROPIC_API_KEY` and let the worker's demo job run first. It is safe to repeat: what exists is kept and nothing is queued twice.
 
 It exits with status `1` and `Error: demo org has no Anthropic credential` when the credential is missing, and with `Error: need 50 traces, found N` when there are too few answers. If the version 2 run still has to wait for version 1, the output says so. See the [demo evaluations runbook](/docs/runbooks/demo-evals/).
+
+### `demo seed-workspace`
+
+```text
+spanlight demo seed-workspace [--skip-playground]
+```
+
+Populates the remaining feature screens of the public demo workspace: promoted metadata keys (`plan`, `topic`, `region`), alert rules, notification-only budgets, the `response_length` heuristic evaluator, score configs and the `support-triage` review queue and policy, Gateway Lab fault profiles and fault-injected calls, a CSV billing reconciliation source, and two Playground comparison runs. It is idempotent and keeps existing objects as they are. Pass `--skip-playground` to skip the two live Playground calls. See the [demo evaluations runbook](/docs/runbooks/demo-evals/#seed-the-rest-of-the-demo-workspace).
+
+### `demo purge-errors`
+
+```text
+spanlight demo purge-errors [--since TEXT] [--before TEXT]
+```
+
+Deletes failed `demo` environment traces (for example after an expired API key outage) without touching Gateway Lab fault-injected calls, then rebuilds the affected hourly and daily rollups. `--since` and `--before` accept ISO 8601 timestamps to limit the purge window; an invalid timestamp exits with status `2`. See the [demo evaluations runbook](/docs/runbooks/demo-evals/#seed-the-rest-of-the-demo-workspace).
 
 ### `activate-aggregate-coverage`
 

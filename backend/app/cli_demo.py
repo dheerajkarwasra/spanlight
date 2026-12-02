@@ -2,18 +2,27 @@
 
 import asyncio
 from datetime import UTC, datetime
+from typing import Annotated
 
 import typer
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.budgets.guard import get_budget_guard
 from app.config import get_settings
 from app.db.session import create_engine, create_session_factory
+from app.gateway.http import build_http_client
 from app.services.demo import ensure_demo_workspace
 from app.services.demo_evals import (
     NeedMoreTraces,
     NoAnthropicCredentialError,
     SeedReport,
     seed_evals,
+)
+from app.services.demo_workspace_seed import (
+    PurgeErrorsReport,
+    WorkspaceSeedReport,
+    purge_demo_errors,
+    seed_demo_workspace,
 )
 
 demo_app = typer.Typer(help="The public demo workspace.", no_args_is_help=True)
@@ -47,6 +56,26 @@ def _report_text(report: SeedReport) -> str:
     return "\n".join(lines)
 
 
+def _workspace_report_text(report: WorkspaceSeedReport) -> str:
+    if report.already_seeded:
+        return "already_seeded: nothing changed."
+    lines = ["Seeded the demo workspace."]
+    lines += [f"  created: {item}" for item in report.created]
+    if report.queue_items_added or report.queue_items_completed:
+        lines.append(
+            f"  review queue: +{report.queue_items_added} items "
+            f"({report.queue_items_completed} reviewed)"
+        )
+    if report.lab_calls:
+        lines.append(f"  lab faulted calls: {report.lab_calls}")
+    if report.reconciliation_lines:
+        lines.append(f"  reconciliation CSV lines: {report.reconciliation_lines}")
+    if report.playground_runs:
+        lines.append(f"  playground runs: {report.playground_runs}")
+    lines += [f"  skipped: {item}" for item in report.skipped]
+    return "\n".join(lines)
+
+
 @demo_app.command("seed-evals")
 def seed_evals_command() -> None:
     """Seed the demo project with a prompt, a dataset, a judge and an experiment.
@@ -73,3 +102,91 @@ def seed_evals_command() -> None:
         typer.echo(f"Error: {error}", err=True)
         raise typer.Exit(code=1) from None
     typer.echo(_report_text(report))
+
+
+@demo_app.command("seed-workspace")
+def seed_workspace_command(
+    skip_playground: Annotated[
+        bool,
+        typer.Option(
+            "--skip-playground",
+            help="Do not run the two live Playground comparison calls.",
+        ),
+    ] = False,
+) -> None:
+    """Seed alerts, budgets, review queue, promoted metadata keys, Gateway Lab, CSV
+    reconciliation and Playground traces in the public demo workspace. Idempotent."""
+    settings = get_settings()
+
+    async def _run() -> WorkspaceSeedReport:
+        engine = create_engine(settings.database_url, pool_size=2)
+        try:
+            session_factory = create_session_factory(engine)
+            async with session_factory() as db:
+                workspace = await ensure_demo_workspace(db)
+                await db.commit()
+            async with build_http_client(settings) as http:
+                return await seed_demo_workspace(
+                    session_factory,
+                    workspace,
+                    settings,
+                    http=http,
+                    budget_guard=get_budget_guard(settings),
+                    now=datetime.now(UTC),
+                    run_playground=not skip_playground,
+                )
+        finally:
+            await engine.dispose()
+
+    typer.echo(_workspace_report_text(asyncio.run(_run())))
+
+
+def _parse_iso(value: str | None, param_hint: str) -> datetime | None:
+    if value is None:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError as exc:
+        raise typer.BadParameter(
+            f"{value!r} is not an ISO 8601 date", param_hint=param_hint
+        ) from exc
+    return parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=UTC)
+
+
+@demo_app.command("purge-errors")
+def purge_errors_command(
+    since: Annotated[
+        str | None,
+        typer.Option(
+            "--since",
+            help="Only purge error traces started at or after this ISO 8601 time.",
+        ),
+    ] = None,
+    before: Annotated[
+        str | None,
+        typer.Option("--before", help="Only purge error traces started before this ISO 8601 time."),
+    ] = None,
+) -> None:
+    """Delete failed `demo` environment traces (e.g. from an expired API key) and rebuild rollups.
+
+    Leaves Gateway Lab fault-injected calls untouched.
+    """
+    since_dt = _parse_iso(since, "--since")
+    before_dt = _parse_iso(before, "--before")
+
+    async def _run() -> PurgeErrorsReport:
+        engine = create_engine(get_settings().database_url, pool_size=1)
+        try:
+            async with create_session_factory(engine)() as db:
+                workspace = await ensure_demo_workspace(db)
+                report = await purge_demo_errors(db, workspace, since=since_dt, before=before_dt)
+                await db.commit()
+                return report
+        finally:
+            await engine.dispose()
+
+    report = asyncio.run(_run())
+    typer.echo(
+        f"Purged {report.traces_deleted} error traces ({report.spans_deleted} spans); "
+        f"rebuilt {report.rollup_rows_rebuilt} rollup rows."
+    )

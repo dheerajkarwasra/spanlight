@@ -31,19 +31,21 @@ from tests.helpers import new_trace_id, span
 
 SessionFactory = async_sessionmaker[AsyncSession]
 
-# The two replies of one run cost $0.000255 together (the rates are in `test_demo.py`).
-RUN_COST = Decimal("0.00025500")
-TIGHT_CAP = Decimal("0.0002")
+# The two replies of one run cost $0.0000255 together (claude-haiku-5-5 rates in `test_demo.py`).
+RUN_COST = Decimal("0.00002550")
+TIGHT_CAP = Decimal("0.00002")
 # Each priced span below spends $0.002 of `gpt-4.1-mini`: 5,000 input tokens at $0.40 per million.
 SPEND_TOKENS = 5000
 
 
-def anthropic_reply(text: str, input_tokens: int, output_tokens: int) -> dict[str, Any]:
+def anthropic_reply(
+    text: str, input_tokens: int, output_tokens: int, *, model: str = "claude-haiku-5-5"
+) -> dict[str, Any]:
     return {
         "id": "msg_test",
         "type": "message",
         "role": "assistant",
-        "model": "claude-haiku-4-5-20251001",
+        "model": model,
         "content": [{"type": "text", "text": text}],
         "stop_reason": "end_turn",
         "stop_sequence": None,
