@@ -189,6 +189,25 @@ Two notes explain a missing or cut payload:
 
 Long texts and large JSON open at their start: a text shows its first 20,000 characters and an object or list its first 200 entries, with **Show all** for the rest. When a trace's payloads add up to more than 8 MB, the spans past that point load their input and output when you open them.
 
+### Download an interrupted-stream case
+
+Open the gateway trace and select the span in the waterfall. Copy its span ID from the inspector and use the project and trace IDs from the page URL. On a gateway with `GATEWAY_STREAM_CASE_CAPTURE_ENABLED=true`, an eligible span records which text frames the gateway sent before the stream ended early. The download contains those frame labels. Prompt text and credentials stay out of the file.
+
+From an authenticated browser, open the following URL on your Spanlight instance with the three IDs substituted. You can also request it with a personal access token. Both methods require the project's `export:create` permission. The token needs write scope.
+
+```text
+/api/v1/projects/{project_id}/traces/{trace_id}/spans/{span_id}/stream-case
+```
+
+Save the response as `stream-case.json`. From a Spanlight checkout with the Python SDK development dependencies installed, run the saved-reply tests with that file.
+
+```sh
+SPANLIGHT_STREAM_CASE="$PWD/stream-case.json" \
+  sdks/python/.venv/bin/python -m pytest -v examples/stream_regression/test_saved_reply.py
+```
+
+The interrupted test reads the saved reply from SQLite. The control sends the same text followed by a normal finish. A `409 STREAM_CASE_UNAVAILABLE` response means this span has no usable case. Only qualifying streams observed after capture was enabled can supply one.
+
 ## Compare two traces
 
 Compare two runs of the same agent or pipeline, for example before and after a prompt change. Select exactly two traces in the list and choose **Compare**. The earlier trace is **A**, the baseline; the later one is **B**, the candidate. The page address holds both ids (`a=` and `b=`), so you can share it.

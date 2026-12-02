@@ -42,6 +42,7 @@ Route = tuple[str, str]
 # kind it is: a decision for review, not for a refactor. Not all of these mutate: listing invites
 # needs `member:manage`, which is a write permission.
 WRITE_GUARDED: set[Route] = {
+    ("GET", "/api/v1/projects/{project_id}/traces/{trace_id}/spans/{span_id}/stream-case"),
     ("PATCH", "/api/v1/orgs/{org_id}"),
     # The audit stream: where the organization's audit trail is sent.
     ("POST", "/api/v1/orgs/{org_id}/audit/stream/test"),

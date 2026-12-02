@@ -211,6 +211,7 @@ class Settings(BaseSettings):
     # holds its input and output already cut to 1 MiB each, and the waiting spans' payloads
     # together stay within `gateway_record_backlog_mb` of stored JSON (the process holds more
     # than that per span, so size both by measuring).
+    gateway_stream_case_capture_enabled: bool = False
     gateway_record_concurrency: int = Field(default=8, ge=1, le=REQUEST_POOL_SIZE)
     gateway_record_backlog: int = Field(default=5000, ge=1, le=100_000)
     gateway_record_backlog_mb: int = Field(default=128, ge=1, le=65_536)
@@ -374,6 +375,7 @@ class Settings(BaseSettings):
         "gateway_preauth_rps_per_key",
         "gateway_preauth_burst_per_key",
         "gateway_allow_insecure_base_urls",
+        "gateway_stream_case_capture_enabled",
         "gateway_record_concurrency",
         "gateway_record_backlog",
         "gateway_record_backlog_mb",

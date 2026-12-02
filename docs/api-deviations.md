@@ -1174,6 +1174,16 @@ the OpenAPI document; on any other route the header is ignored.
 - **In use.** Only a route's current config counts when deleting a credential. An older version may still name a
   deleted credential; reverting to it is then `422` on `config.targets.<i>.credential_id`.
 
+## Gateway stream case evidence (2026-11-26)
+
+When enabled, an eligible HTTP 200 Chat Completions span carries `spanlight.gateway.stream_case` in its attributes. Version 1 records the order of assistant-role and text-delta frames and a successful final ASGI send before a finish reason or `[DONE]`. A role with text in the same frame has its own label. The server can attest to its HTTP send boundary. Application persistence and receipt by a remote client require separate evidence.
+
+This exact attribute is reserved. Native and OTLP ingestion discard caller-supplied values. The gateway attaches it to the existing project, trace, span and gateway key after the span write is acknowledged. Missing evidence means the stream cannot be classified from this field. The operator flag and limits are documented in the [configuration reference](../docs-site/src/content/docs/configuration.md).
+
+The immediate download is `GET /api/v1/projects/{project_id}/traces/{trace_id}/spans/{span_id}/stream-case`. It uses the existing `export:create` project permission and accepts a session or a write-scoped personal access token. The selected row must belong to the project, trace and span and have stored gateway provenance. A missing span or an inaccessible project returns the usual 404. An authorized request for an existing span with unusable evidence returns `409 STREAM_CASE_UNAVAILABLE`. Its top-level `reason` is `not_gateway_owned`, `evidence_missing` or `evidence_invalid`.
+
+The response is a JSON attachment named `stream-case.json`, with private caching disabled. Its five fields are `version` (1), `protocol` (`openai.chat.completions.sse`), `status` (200), `events` and `termination` (`clean_http_end_before_finish_and_done`). A case contains 1–64 ordered frame labels and at least one text-bearing frame. An optional assistant role, including a role combined with text, may occur only in the first frame. Repeat downloads of the same evidence produce the same bytes. Span retention and deletion govern availability.
+
 ## Gateway routes (added 2026-10-09)
 
 - **Routes.** Under `/api/v1/projects/{id}/gateway/routes`: `GET` (list, by name, unpaginated), `GET /{route_id}`

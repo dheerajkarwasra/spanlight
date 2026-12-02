@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "protocol": "openai.chat.completions.sse",
+  "status": 200,
+  "events": ["assistant_role", "text_delta", "text_delta"],
+  "termination": "clean_http_end_before_finish_and_done"
+}

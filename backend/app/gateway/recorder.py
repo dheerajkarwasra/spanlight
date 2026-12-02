@@ -53,11 +53,13 @@ import structlog
 from app.budgets.reserve import settle_unstored
 from app.core.thread_ownership import owned_thread
 from app.gateway.cleanup_join import retained
-from app.gateway.context import LARGE_BODY_BYTES, GatewayContext, GatewayResult
+from app.gateway.context import LARGE_BODY_BYTES, GatewayContext, GatewayRequest, GatewayResult
 from app.gateway.record_tasks import RecorderShutdown, _Writers, shutdown_writers
 from app.gateway.record_write import _record
 from app.gateway.span_losses import lose, spans_lost
 from app.gateway.span_write import write_span
+from app.gateway.stream_case_receipt import StreamCaseReceipt
+from app.gateway.stream_case_recording import start_capture
 from app.gateway.write_evidence import WriteEvidence
 from app.ingest.normalize import prepare_span_payloads
 
@@ -111,6 +113,7 @@ def record_soon(
     *,
     low_priority: bool = False,
     body_bytes: int = 0,
+    receipt: StreamCaseReceipt | None = None,
 ) -> None:
     """Run `record` in the background, or drop the span when the backlog is full (half full for
     a `low_priority` span). A context with a `span_sink` hands the span to it instead.
@@ -120,13 +123,20 @@ def record_soon(
     of Python, which on the event loop would stall every call on the process. Until then it
     counts `body_bytes` against the backlog's bytes.
     """
+
+    def unconfirmed() -> None:
+        if receipt is not None:
+            receipt.stored(False)
+
     if context.span_sink is not None:
         context.span_sink.add(span, credential_ids)
+        unconfirmed()
         return
     writers = _writers_for(context)
     limit = max(1, writers.backlog // 2) if low_priority else writers.backlog
     if len(writers.pending) >= limit:
         _overflow(writers, context.project_id)
+        unconfirmed()
         return
     in_thread = body_bytes > LARGE_BODY_BYTES
     truncated, size = False, body_bytes
@@ -136,11 +146,13 @@ def record_soon(
             span, truncated, size = _prepare(context, span)
         except Exception as failure:  # noqa: BLE001 - counted and logged, the client was answered
             _prepare_failed(writers, context, span, failure)
+            unconfirmed()
             return
     byte_limit = writers.backlog_bytes // 2 if low_priority else writers.backlog_bytes
     # The first waiting span is always taken, so one span larger than the budget is not lost.
     if writers.pending and writers.held_bytes + size > byte_limit:
         _overflow(writers, context.project_id)
+        unconfirmed()
         return
     evidence = WriteEvidence()
 
@@ -169,8 +181,17 @@ def record_soon(
             _account_abandoned(context, evidence)
         writers.pending.discard(done)
         writers.held_bytes -= size
+        if receipt is not None:
+            receipt.stored(evidence.stored)
 
     task.add_done_callback(_release)
+
+
+def observe_http_stream(
+    context: GatewayContext, request: GatewayRequest, result: GatewayResult
+) -> None:
+    """Enable a bounded case receipt only for the HTTP response that owns the send."""
+    result.stream_case_receipt = start_capture(_writers_for(context), context, request, result)
 
 
 def credentials_used(result: GatewayResult) -> tuple[uuid.UUID, ...]:
@@ -218,7 +239,7 @@ def pending_tasks() -> tuple[asyncio.Task[None], ...]:
     writers = _writers
     if writers is None or writers.loop is not asyncio.get_running_loop():
         return ()
-    return tuple(task for task in writers.pending if not task.done())
+    return tuple(task for task in writers.pending | writers.attachments if not task.done())
 
 
 async def shutdown(*, cancel_at: float | None, deadline: float | None = None) -> RecorderShutdown:

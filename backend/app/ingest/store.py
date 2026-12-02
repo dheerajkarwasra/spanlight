@@ -19,6 +19,7 @@ from sqlalchemy import (
     Table,
     Text,
     bindparam,
+    case,
     cast,
     column,
     exists,
@@ -39,6 +40,7 @@ from app.db.models import Score, Span, Trace
 from app.ingest.aggregate_changes import lock_identities
 from app.ingest.metadata import merge_metadata
 from app.ingest.normalize import NormalizedSpan
+from app.ingest.reserved_attributes import CASE_ATTRIBUTE
 from app.ingest.usage_rollup import recompute_usage_rollups
 from app.rollups.dirty import mark_dirty_hours
 
@@ -334,6 +336,19 @@ def _span_upsert(*, guarded: bool) -> ReturningInsert[tuple[str, bool]]:
     update_columns: dict[str, Any] = {
         column: statement.excluded[column] for column in _SPAN_COLUMNS
     }
+    if not guarded:
+        # A recorder retry replaces normal attributes, but cannot erase send evidence for the
+        # same gateway owner. A new owner must establish its own evidence after its own send.
+        update_columns["attributes"] = case(
+            (
+                (spans.c.source_key_id == statement.excluded.source_key_id)
+                & spans.c.attributes.has_key(CASE_ATTRIBUTE),
+                statement.excluded.attributes.op("||")(
+                    func.jsonb_build_object(CASE_ATTRIBUTE, spans.c.attributes[CASE_ATTRIBUTE])
+                ),
+            ),
+            else_=statement.excluded.attributes,
+        )
     update_columns["source_key_id"] = statement.excluded.source_key_id
     update_columns["ingested_at"] = func.now()
     # A span the gateway recorded (its `source_key_id` is set) is the gateway's: native and OTLP

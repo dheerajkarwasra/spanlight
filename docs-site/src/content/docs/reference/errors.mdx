@@ -57,6 +57,7 @@ Two things behave in a way you might not expect. A resource that exists but that
 | `CONFIRMATION_MISMATCH` | 422 | A deletion's typed `confirm` is not the slug of what it deletes. | Send the exact slug. |
 | `IDEMPOTENCY_MISMATCH` | 422 | The `Idempotency-Key` was first used for a different request. | Send a new key for a different request. |
 | `IDEMPOTENCY_IN_PROGRESS` | 409 | The first request with this `Idempotency-Key` has not answered yet. | Wait a moment and send the same request again. |
+| `STREAM_CASE_UNAVAILABLE` | 409 | The selected span has no valid gateway evidence for this type of interrupted stream. | Select a qualifying span recorded with stream case capture enabled. [Download a case](/docs/guides/traces/#download-an-interrupted-stream-case). |
 
 ## Authentication and permission errors
 

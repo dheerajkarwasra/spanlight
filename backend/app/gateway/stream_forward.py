@@ -273,8 +273,16 @@ def _record(
     """Queue the span; a failure to build it is counted and logged, never raised into the stream."""
     try:
         span = build_span(request, result, context, started_at, context.clock())
-        record_soon(context, span, credentials_used(result), body_bytes=request.body_bytes)
+        record_soon(
+            context,
+            span,
+            credentials_used(result),
+            body_bytes=request.body_bytes,
+            receipt=result.stream_case_receipt,
+        )
     except Exception as failure:  # noqa: BLE001 - counted and logged, the client has the stream
+        if result.stream_case_receipt is not None:
+            result.stream_case_receipt.stored(False)
         span_not_built(request.request_id, context.project_id, failure)
 
 

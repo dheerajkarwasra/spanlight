@@ -121,6 +121,7 @@ PROJECT_DATA_ROWS = (
     Row("POST", f"{PRJ}/exports", P.EXPORT_CREATE),
     Row("GET", f"{PRJ}/exports", P.PROJECT_READ),
     Row("GET", f"{PRJ}/exports/{{export_id}}", P.PROJECT_READ),
+    Row("GET", f"{PRJ}/traces/{{trace_id}}/spans/{{span_id}}/stream-case", P.EXPORT_CREATE),
 )
 
 # Milestone-1 management routes that `test_authz.py` does not list. Removing a member needs only

@@ -67,6 +67,7 @@ from app.gateway.http_response import GatewayStreamingResponse
 from app.gateway.key_context import KeyContext, authenticated_context
 from app.gateway.key_limits import check_limits
 from app.gateway.models_endpoint import answer_models
+from app.gateway.recorder import observe_http_stream
 from app.gateway.refusal_span import record_refusal
 from app.gateway.runtime import GatewayRuntime
 from app.gateway.trace_headers import TraceHeaders
@@ -255,6 +256,8 @@ async def serve_model_call(
     context = context_for_key(key, runtime, clock=request.app.state.clock)
     result = await execute(call, context)
     if result.stream is not None:
+        if context.settings.gateway_stream_case_capture_enabled:
+            observe_http_stream(context, call, result)
         return GatewayStreamingResponse(result)
     return Response(result.body or b"", status_code=result.status, headers=result.headers)
 

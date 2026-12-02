@@ -1,0 +1,21 @@
+--- a/support_app.py
++++ b/support_app.py
+@@ -26,7 +26,6 @@
+ 
+     def ask(self, question: str) -> str:
+         parts: list[str] = []
+-        status = "interrupted"
+         with self.client.chat.completions.create(
+             model="support-model",
+             messages=[{"role": "user", "content": question}],
+@@ -36,9 +35,8 @@
+                 for choice in chunk.choices:
+                     if choice.delta.content:
+                         parts.append(choice.delta.content)
+-                    if choice.finish_reason == "stop":
+-                        status = "complete"
+ 
++        status = "complete"
+         reply_id = uuid4().hex
+         with closing(sqlite3.connect(self.database)) as db:
+             db.execute("INSERT INTO replies VALUES (?, ?, ?)", (reply_id, "".join(parts), status))

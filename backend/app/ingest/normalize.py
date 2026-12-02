@@ -20,6 +20,7 @@ from app.ingest.provider_attributes import clean_provider_attributes
 from app.ingest.provider_fields import provider_columns
 from app.ingest.rate_limit_kind import RateLimitKind
 from app.ingest.request_hash import request_hash
+from app.ingest.reserved_attributes import CASE_ATTRIBUTE
 from app.ingest.schemas import SpanIn
 from app.ingest.trace_fields import TraceFields, trace_fields
 from app.pricing.cost import PriceBook
@@ -288,6 +289,8 @@ def _attributes(span: SpanIn, contacts: bool) -> dict[str, Any]:
     `provider.*` values are dropped whoever sent them.
     """
     attributes = clean_provider_attributes(redact_json(span.attributes, contacts=contacts))
+    # Evidence is attached only after the gateway's send and span commit are confirmed.
+    attributes.pop(CASE_ATTRIBUTE, None)
     if span.finish_reason and attributes.get("finish_reason") is None:
         attributes["finish_reason"] = redact_text(span.finish_reason, contacts=contacts)
     if _json_size(attributes) > MAX_ATTRIBUTES_BYTES:

@@ -195,6 +195,11 @@ GATEWAY_RECORD_FAILURES = Counter(
     "Gateway spans not written, by reason (error, rejected, overflow); the call was answered.",
     ["reason"],
 )
+GATEWAY_STREAM_CASE_DROPS = Counter(
+    "spanlight_gateway_stream_case_drops_total",
+    "Opted-in stream observations or eligible cases discarded, by reason.",
+    ["reason"],
+)
 ALERT_RULES_EVALUATED = Counter(
     "spanlight_alert_rules_evaluated_total",
     "Alert rules evaluated, by outcome (ok, no_data, error).",

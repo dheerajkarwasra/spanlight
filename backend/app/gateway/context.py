@@ -34,6 +34,7 @@ from app.gateway.trace_headers import TraceHeaders
 
 if TYPE_CHECKING:
     from app.config import Settings
+    from app.gateway.stream_case_receipt import StreamCaseReceipt
 
 Sleep = Callable[[float], Awaitable[None]]
 
@@ -272,6 +273,7 @@ class GatewayResult:
     disconnected_after_ms: float | None = None
     stream_deadline: float | None = None  # event-loop time, fixed at first-byte acquisition
     stream_error: str | None = None  # why a stream ended before the provider finished it
+    stream_case_receipt: "StreamCaseReceipt | None" = None
     cut_by_fault: bool = False  # a `truncated_stream` fault withheld the end of the stream
     # Why a successful answer's usage is unknown (`usage.unreported_reason`): a stream cut short,
     # or a complete answer without its output count. None when the usage is complete.

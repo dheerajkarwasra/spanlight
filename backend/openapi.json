@@ -18487,6 +18487,54 @@
         "title": "StepSpanOut",
         "type": "object"
       },
+      "StreamCaseOut": {
+        "additionalProperties": false,
+        "properties": {
+          "events": {
+            "items": {
+              "enum": [
+                "assistant_role",
+                "assistant_role_text_delta",
+                "text_delta"
+              ],
+              "type": "string"
+            },
+            "maxItems": 64,
+            "minItems": 1,
+            "title": "Events",
+            "type": "array"
+          },
+          "protocol": {
+            "const": "openai.chat.completions.sse",
+            "title": "Protocol",
+            "type": "string"
+          },
+          "status": {
+            "const": 200,
+            "title": "Status",
+            "type": "integer"
+          },
+          "termination": {
+            "const": "clean_http_end_before_finish_and_done",
+            "title": "Termination",
+            "type": "string"
+          },
+          "version": {
+            "const": 1,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "protocol",
+          "status",
+          "events",
+          "termination"
+        ],
+        "title": "StreamCaseOut",
+        "type": "object"
+      },
       "Target": {
         "additionalProperties": false,
         "description": "One provider credential the route can send a call to.",
@@ -36213,6 +36261,74 @@
         "summary": "Read what a replay of a span would send",
         "tags": [
           "playground"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/traces/{trace_id}/spans/{span_id}/stream-case": {
+      "get": {
+        "description": "Return only the closed v1 case envelope as `stream-case.json`.\n\nUses the existing export permission: a session or write-scoped personal access token held\nby a member, admin or owner. API keys cannot download cases. No object store or provider\nis needed. Evidence expires with its span; repeat downloads do not modify it.",
+        "operationId": "download_stream_case_api_v1_projects__project_id__traces__trace_id__spans__span_id__stream_case_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "trace_id",
+            "required": true,
+            "schema": {
+              "title": "Trace Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "span_id",
+            "required": true,
+            "schema": {
+              "title": "Span Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StreamCaseOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "The project or span does not exist or is inaccessible."
+          },
+          "409": {
+            "description": "STREAM_CASE_UNAVAILABLE: reason is evidence_missing, evidence_invalid, or not_gateway_owned."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download an interrupted-stream regression case",
+        "tags": [
+          "exports"
         ]
       }
     },

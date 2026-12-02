@@ -1,5 +1,7 @@
 # Integration Lab example clients
 
+The [saved-reply regression harness](stream_regression/README.md) runs an interrupted stream and an intact control against a local provider using pytest.
+
 Two small OpenAI-SDK clients that show what the Spanlight Doctor looks for.
 
 - `naive_client.py` is careless on purpose. It retries immediately on almost any error and

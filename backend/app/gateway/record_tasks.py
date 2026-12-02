@@ -2,10 +2,12 @@
 
 import asyncio
 from dataclasses import dataclass, field
+from weakref import WeakSet
 
 import structlog
 
 from app.gateway.cleanup_join import join
+from app.gateway.stream_case_receipt import StreamCaseReceipt
 
 logger = structlog.get_logger(__name__)
 
@@ -19,6 +21,9 @@ class _Writers:
     backlog: int
     backlog_bytes: int
     pending: set["asyncio.Task[None]"] = field(default_factory=set)
+    attachments: set["asyncio.Task[None]"] = field(default_factory=set)
+    attachment_slot: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(1))
+    captures: WeakSet[StreamCaseReceipt] = field(default_factory=WeakSet)
     accounting_complete: bool = True
     held_bytes: int = 0  # the stored payload bytes of the pending spans
     dropped: int = 0  # since the last overflow log line
@@ -37,7 +42,9 @@ async def shutdown_writers(
     """Join recorder tasks after external producers stop; deadlines use loop.time()."""
     if writers is None or writers.loop is not asyncio.get_running_loop():
         return RecorderShutdown(joined=True, accounting_complete=True)
-    joined = await join(lambda: set(writers.pending), cancel_at=cancel_at, deadline=deadline)
+    joined = await join(
+        lambda: writers.pending | writers.attachments, cancel_at=cancel_at, deadline=deadline
+    )
     if not joined:
         logger.warning(
             "process.shutdown_incomplete",

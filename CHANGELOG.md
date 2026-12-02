@@ -6,6 +6,7 @@ All notable changes to Spanlight are recorded here. The format follows [Keep a C
 
 ### Added
 
+- **Interrupted-stream evidence.** With `GATEWAY_STREAM_CASE_CAPTURE_ENABLED=true`, eligible Chat Completions spans record the order of plain-text frames sent before an early HTTP end. Capture is off by default and works with prompt and output storage disabled. Project members with export permission can download a case from a selected span and use it in the loopback saved-reply pytest harness.
 - **Agent runs.** Gateway requests can share per-trace step and spend limits. Trace details include a topology view, prompt prefix comparisons and model cost estimates. Four heuristic evaluator rules score tool sequences, forbidden tools, tool counts and step efficiency.
 - **Five more Doctor checks.** The Doctor flags alternating tool loops, ignored tool errors, tool schema failures, prompt cache loss and excessive LLM fan-out. Each check includes trace evidence and adjustable sensitivity.
 - **First-class gateway providers.** Azure OpenAI, Mistral, Groq, DeepSeek, xAI and Together accept Chat Completions and support model discovery. xAI also accepts Responses. Azure pricing uses the deployment's own override, and the new price snapshot covers selected text models with verified rates.

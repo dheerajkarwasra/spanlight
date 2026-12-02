@@ -145,6 +145,7 @@ GROUPS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
             "gateway_preauth_burst_per_key",
             "gateway_allow_insecure_base_urls",
             "gateway_org_rpm_ceiling",
+            "gateway_stream_case_capture_enabled",
             "gateway_record_concurrency",
             "gateway_record_backlog",
             "gateway_record_backlog_mb",
@@ -486,6 +487,11 @@ DESCRIPTIONS: dict[str, str] = {
         "Requests per minute one organization may send through the gateway, across all its "
         "keys, checked before each key's own limits. Unset means no ceiling. Set it on a shared "
         "deployment so one organization cannot crowd out the others."
+    ),
+    "gateway_stream_case_capture_enabled": (
+        "Observe outgoing single-choice Chat Completions streams for a clean HTTP end before "
+        "a finish reason or `[DONE]`. Eligible gateway spans get a versioned list of frame "
+        "shapes. The case contains no customer text. Limits per stream are 64 frames and 64 KiB."
     ),
     "gateway_record_concurrency": (
         "Most gateway spans written to the database at once. Spans are written after the answer "
