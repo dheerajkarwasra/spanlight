@@ -216,7 +216,7 @@ jobs:
           done
 
       - name: SBOM for the backend image
-        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0.24.0
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           image: ${{ steps.push.outputs.backend }}
           format: cyclonedx-json
@@ -225,7 +225,7 @@ jobs:
           upload-release-assets: false
 
       - name: SBOM for the web image
-        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0.24.0
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           image: ${{ steps.push.outputs.web }}
           format: cyclonedx-json
@@ -240,7 +240,7 @@ jobs:
             cosign sign-blob --yes --bundle "${sbom}.sigstore.json" "${sbom}"
           done
 
-      - uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
+      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           generate_release_notes: true
           prerelease: ${{ steps.meta.outputs.prerelease == 'true' }}
@@ -292,7 +292,7 @@ jobs:
 
       - run: uv build
 
-      - uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33 # v1.14.2
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           packages-dir: sdks/python/dist/
 
@@ -315,7 +315,7 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false # no step pushes, so keep the token out of .git/config
       # No dependency cache: a publish job should not restore state another run wrote.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24 # trusted publishing needs Node 22.14 or later
           registry-url: https://registry.npmjs.org
